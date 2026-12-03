@@ -150,12 +150,15 @@ class CatalogContractHarness(unittest.TestCase):
             return not_found(message="none")
 
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "demo.yaml").write_text(yaml_text, encoding="utf-8")
+            (Path(tmp) / "demo").mkdir()
+            (Path(tmp) / "demo" / "demo.yaml").write_text(yaml_text, encoding="utf-8")
             specs = load_module_specs(["demo"], Path(tmp))["demo"]
 
         implementations = {"demo_read": demo_read, "demo_count": demo_count}
         for spec in specs:
             with self.subTest(tool=spec.name):
+                if spec.dev_tool:
+                    self.skipTest("dev_tool entries live outside the envelope contract")
                 self.assertEqual(self._problems(spec, implementations[spec.name]), [])
 
     def test_undecorated_tool_is_flagged(self):
@@ -168,7 +171,8 @@ class CatalogContractHarness(unittest.TestCase):
             return {"status": "ok"}
 
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "demo.yaml").write_text(yaml_text, encoding="utf-8")
+            (Path(tmp) / "demo").mkdir()
+            (Path(tmp) / "demo" / "demo.yaml").write_text(yaml_text, encoding="utf-8")
             spec = load_module_specs(["demo"], Path(tmp))["demo"][0]
 
         self.assertTrue(self._problems(spec, demo_raw))

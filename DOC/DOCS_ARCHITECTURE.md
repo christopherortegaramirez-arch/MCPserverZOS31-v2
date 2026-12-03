@@ -90,7 +90,7 @@ is the single entry point between domains and the server.
 
 ### Server: `server.py` (FastMCP)
 
-- Loads the tool docstrings and metadata from `docstrings/*.yaml` at startup.
+- Loads the tool docstrings and metadata from `modules/<module>/<module>.yaml` at startup.
 - Registers only the tools that match `MCP_MODULES` and `MCP_MAX_RISK` from the
   sectioned `.env` file.
 - Only serializes the contract dictionary to JSON. It does not add or change fields.
@@ -105,7 +105,7 @@ returns the same envelope, the agent parses one format for all 64 tools.
 | Source               | Purpose                                                              |
 |----------------------|----------------------------------------------------------------------|
 | `.env` (sectioned)   | `MCP_MODULES`, `MCP_MAX_RISK`, server and transport settings        |
-| `docstrings/*.yaml`  | Tool catalog, parameters, docstrings and risk level (`green`, `amber`, `red`) |
+| `modules/<m>/<m>.yaml` | Tool catalog, parameters, docstrings and risk level (`green`, `amber`, `red`) |
 | `engine/code.csv`    | Single source of error code hints                                    |
 
 ## Security model

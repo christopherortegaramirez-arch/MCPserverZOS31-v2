@@ -37,11 +37,14 @@ Status: done. The envelope unit tests and the parametrized harness (`CatalogCont
 
 - Set up from day one so that every migrated tool is automatically checked against the envelope contract.
 
-### 1.5 Diagnostic tool `uss.py` (after server)
+### 1.5 Diagnostic tool `modules/uss/` (after server)
 
-- Port `engine/uss.py` from v1 (raw USS command execution, audited, RC captured). It stays outside the contract (rule 9) and returns plain text.
-- Adapt it to the v2 daemon (`daemon.execute`) and config.
-- Register it in `server.py` only when `MCP_DEV_TOOLS=true`.
+Status: done, pending the z/OS validation below.
+
+- Module `uss` in its own folder: `modules/uss/uss.py` (implementation) and `modules/uss/uss.yaml` (catalog). Tool: `uss_run_command`, risk `red`, `dev_tool: true`.
+- Ported from `_ref_v1/engine/uss.py`, adapted to `daemon.execute`. Auditing is done by the daemon; the v1 duplicate audit calls are dropped.
+- It stays outside the contract (rule 9) and returns plain text (`RC=<n>` line, then stdout and an optional stderr section).
+- Registered only when `MCP_DEV_TOOLS=true`. The envelope harness skips `dev_tool` entries.
 - Validate with the same `uname -a` check against z/OS.
 
 ## Phase 2: Tracer bullet - JES2 first

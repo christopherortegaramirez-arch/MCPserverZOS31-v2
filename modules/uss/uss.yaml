@@ -1,0 +1,19 @@
+module: uss
+description: "Diagnostic access to the z/OS UNIX System Services shell. Internal use only: registered only when MCP_DEV_TOOLS=true."
+tools:
+  - name: uss_run_command
+    risk: red
+    dev_tool: true
+    description: "Runs an arbitrary command in the USS shell over the persistent SSH session and returns its exit code and output."
+    when_to_use:
+      - "Diagnosing z/OS from the USS side: environment variables, paths, zFS, processes, system identity."
+      - "Quick checks such as 'uname -a' or 'id'."
+    when_not_to_use:
+      - "Client deployments: this tool is not shipped, so it stays unregistered there."
+    returns: "First line RC=<exit code>, followed by stdout. When stderr is not empty, a '--- stderr ---' section follows."
+    parameters:
+      - name: command
+        type: string
+        required: true
+        description: "Full command line to run in the USS shell, for example 'uname -a'."
+    example: 'uss_run_command(command="uname -a")'

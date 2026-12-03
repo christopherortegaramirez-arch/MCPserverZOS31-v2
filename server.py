@@ -20,8 +20,11 @@ from audit import audit_event, init_audit
 from config import settings
 from daemon import daemon
 from docstrings.loader import load_module_specs, register_module_tools
+from modules.uss.uss import run_command as uss_run_command
 
-IMPLEMENTATIONS: dict[str, dict[str, Callable]] = {}
+IMPLEMENTATIONS: dict[str, dict[str, Callable]] = {
+    "uss": {"uss_run_command": uss_run_command},
+}
 
 mcp = FastMCP(name="MCP z/OS Bridge v2")
 

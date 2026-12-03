@@ -1,12 +1,14 @@
-# Tool catalog (`docstrings/`)
+# Tool catalog (`modules/`)
 
-The YAML files in `docstrings/` are the source of truth for the tool catalog:
+Each module lives in its own folder under `modules/`. The YAML catalog
+`modules/<module>/<module>.yaml` is the source of truth for the module's tools:
 name, risk level and the text the AI agent reads. `docstrings/loader.py` validates
 them and `server.py` registers the allowed tools in FastMCP.
 
 ## Layout
 
-- One file per module: `docstrings/<module>.yaml` (for example `racf.yaml`).
+- One folder per module: `modules/<module>/` with `<module>.py` (implementation)
+  and `<module>.yaml` (catalog), for example `modules/uss/uss.yaml`.
 - Only the modules listed in `MCP_MODULES` are loaded.
 
 ## Tool entry

@@ -22,7 +22,7 @@ from fastmcp.tools.function_tool import FunctionTool
 
 from engine.contract import CatalogError
 
-DOCSTRINGS_DIR = Path(__file__).resolve().parent
+MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 RISK_ORDER = {"green": 0, "amber": 1, "red": 2}
 PARAM_TYPES = {"string", "integer", "number", "boolean"}
 MODULE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -169,13 +169,13 @@ def _parse_file(path: Path, module: str) -> list[ToolSpec]:
     return specs
 
 
-def load_module_specs(modules: list[str], directory: Path = DOCSTRINGS_DIR) -> dict[str, list[ToolSpec]]:
-    """Loads and validates the YAML catalog of the active modules only."""
+def load_module_specs(modules: list[str], directory: Path = MODULES_DIR) -> dict[str, list[ToolSpec]]:
+    """Loads and validates the YAML catalog of the active modules only (modules/<name>/<name>.yaml)."""
     result: dict[str, list[ToolSpec]] = {}
     for module in modules:
         if not MODULE_NAME.match(module):
             raise CatalogError(f"invalid module name '{module}' in MCP_MODULES")
-        result[module] = _parse_file(directory / f"{module}.yaml", module)
+        result[module] = _parse_file(directory / module / f"{module}.yaml", module)
     return result
 
 

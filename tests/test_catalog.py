@@ -54,7 +54,8 @@ def purge_item(item: str) -> dict:
 
 def _load(text: str) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
-        (Path(tmp) / "demo.yaml").write_text(text, encoding="utf-8")
+        (Path(tmp) / "demo").mkdir()
+        (Path(tmp) / "demo" / "demo.yaml").write_text(text, encoding="utf-8")
         return load_module_specs(["demo"], Path(tmp))["demo"]
 
 
