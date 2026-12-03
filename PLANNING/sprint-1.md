@@ -25,10 +25,15 @@ Status: done. Documented in `DOC/CONTRACT.md`.
 
 ### 1.3 YAML loader and risk semaphore (`docstrings/`, `server.py`)
 
-- Loader that reads the English YAML files at startup. It fails fast if a key or a risk level is missing.
-- Filter in `server.py` that registers in FastMCP only the tools that pass `MCP_MODULES` and `MCP_MAX_RISK`.
+Status: done. Documented in `DOC/DOCSTRINGS.md`.
+
+- Done: loader in `docstrings/loader.py` reads one English YAML per active module and fails fast on missing keys, unknown keys, invalid risk, wrong module prefix, or any mismatch with the Python signature.
+- Done: `server.py` registers only the tools that pass `MCP_MODULES`, `MCP_MAX_RISK` and `MCP_DEV_TOOLS` (`dev_tool: true` entries).
+- Done: 7 unit tests in `tests/test_catalog.py`. The catalog is empty until the first module migrates.
 
 ### 1.4 Contract test (`tests/test_contract.py`)
+
+Status: pending (next). The envelope unit tests exist; the parametrized catalog check does not yet.
 
 - Set up from day one so that every migrated tool is automatically checked against the envelope contract.
 
