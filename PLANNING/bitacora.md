@@ -1,0 +1,6 @@
+# Session log
+
+Format: `- YYYY-MM-DD HH:MM — brief summary`
+
+- 2026-12-03 22:42 — JES2 migration planned: `PLANNING/jes2_migration_v1_to_v2.md` created with three tools (`jes2_list_jobs` green, `jes2_read_job_output` green, `jes2_submit_job` amber; v1 `preparar_sometimiento` + `confirmar_sometimiento` merged into one). Module is `jes2` (`jes2.py`, `$PJES2`). Key file set to 600, public key to 644. `contract.py` now masks registered secrets in traceback logs; `MCP_MAX_RISK` default is `green`. Examples `jes_` changed to `jes2_` in the docs. Older entries moved to `bitacora_old.md`. Next session: analyse each JES2 tool per the 7 points in the plan, then migrate.
+- 2026-12-03 23:22 — JES2 migration parked. `jes2_migration_v1_to_v2.md` now has the v1 `listar_jobs` analysis, findings and REXX script. New design doc `rexx_template_actor.md` (REXX templates in `engine/rexx/`, shared `_common.rexx`, standard header, 72-column style rule, `code.csv` messages idea). Next session (USS tests with `uss_run_command`): test the common error callback (`signal on error/halt/novalue/syntax`) with several REXX examples, including a failure mid-loop, to confirm it always reaches cleanup and emits a parseable diagnostic.

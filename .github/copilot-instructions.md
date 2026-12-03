@@ -76,6 +76,15 @@ Every REXX script, auxiliary JCL, shell script or technical resource required by
 
 Do not create or maintain PDS libraries, REXX members, USS files, scripts or permanent support artifacts on the mainframe as a prerequisite for operation. The bridge must be deployable with its Python code and SSH access only, with no persistent components installed on z/OS.
 
+## Module and tool standards (mandatory)
+
+The binding standards for every module and tool are in `DOC/standards/`:
+
+- `DOC/standards/MODULE_STANDARD.md`: folder layout, layers, module lifecycle, configuration, documentation and closing steps.
+- `DOC/standards/TOOL_STANDARD.md`: naming, YAML entry, risk levels, parameters, implementation, envelope, error codes and tests.
+
+Before creating or changing any module or tool, read both documents and follow them. The fixed envelope (`module`, `tool`, `status`, `code`, `zos_code`, `message`, `truncated`, `data`) is built only by `engine/contract.py`; tool-specific content goes only in `data`. Dev tools (`dev_tool: true`) are an exception and must never be used as a template. `uss_run_command` is our own development and diagnostic tool: it is for our use only, it is never shipped to clients and it is never a reference for business tools. If a standard and the code disagree, stop and ask before changing either.
+
 ## Flow and layers
 
 ```text

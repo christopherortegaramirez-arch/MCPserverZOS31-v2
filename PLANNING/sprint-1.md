@@ -47,6 +47,14 @@ Status: done, pending the z/OS validation below.
 - Registered only when `MCP_DEV_TOOLS=true`. The envelope harness skips `dev_tool` entries.
 - Validate with the same `uname -a` check against z/OS.
 
+### 1.6 Module and tool standards
+
+Status: done. Documented in `DOC/standards/MODULE_STANDARD.md` and `DOC/standards/TOOL_STANDARD.md`, and referenced from `.github/copilot-instructions.md`.
+
+- Every new module and tool follows these two documents: folder layout, lifecycle, naming, YAML entry, risk levels, envelope and tests.
+- Fixed envelope built only by `engine/contract.py`; tool-specific content goes only in `data`.
+- Stateless: no approval tokens and no approval gate in the bridge. The brake on z/OS is the technical RACF user.
+
 ## Phase 2: Tracer bullet - JES2 first
 
 Once the skeleton runs, JES2 is the best module to exercise v2 end to end, not RACF or Db2:
