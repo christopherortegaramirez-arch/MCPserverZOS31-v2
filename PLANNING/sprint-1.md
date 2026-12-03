@@ -6,9 +6,13 @@ Before migrating any business module, build the four blocks that every module sh
 
 ### 1.1 Base and transport (`config.py`, `audit.py`, `daemon.py`)
 
-- Near-direct transplant from `_ref_v1/`.
-- Trim `config.py` so it reads the single sectioned `.env` file: `MCP_MODULES`, `MCP_MAX_RISK`, `MCP_DEV_TOOLS`, and per-module limits.
-- Plug `uss.py` behind `MCP_DEV_TOOLS=true`, only to confirm that SSH against the Hercules host responds.
+Status: done, except the items marked pending.
+
+- `config.py`: done. Reads the single sectioned `.env`; `MCP_MAX_RISK` defaults to `red`; `USS_TMP_DIR` defaults to `/tmp`. Per-module limits: pending, added with each module.
+- `audit.py`: done. Explicit `init_audit()` (no import side effects), central secret masking, one log file per startup. Correlation IDs: deferred until concurrency requires them.
+- `daemon.py`: done. Shared transport with keep-alive, bounded reconnection (`ensure_connected`), concurrent stdout/stderr draining, `warm_up()` for the startup prewarm.
+- `requirements.txt`: done.
+- Pending: plug `uss.py` behind `MCP_DEV_TOOLS=true`, only to confirm that SSH against the Hercules host responds. The daemon has already been validated against z/OS with `uname -a`.
 
 ### 1.2 The funnel (`engine/contract.py` + `errors.csv`)
 

@@ -1,0 +1,4 @@
+paramiko>=3.4
+cryptography>=42
+pydantic>=2.7
+pydantic-settings>=2.3
