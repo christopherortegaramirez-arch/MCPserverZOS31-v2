@@ -37,6 +37,7 @@ PARAM_OPTIONAL = {"default"}
 @dataclass(frozen=True)
 class ParamSpec:
     name: str
+    type: str
     required: bool
     default: Any
     description: str
@@ -86,6 +87,7 @@ def _parse_param(raw: Any, where: str) -> ParamSpec:
         raise CatalogError(f"{where}: 'default' is only allowed on optional parameters")
     return ParamSpec(
         name=_text(raw["name"], f"{where}.name"),
+        type=raw["type"],
         required=raw["required"],
         default=raw.get("default"),
         description=_text(raw["description"], f"{where}.description"),

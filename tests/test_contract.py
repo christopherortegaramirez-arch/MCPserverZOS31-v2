@@ -2,13 +2,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from docstrings.loader import load_module_specs
 from engine.contract import (
     ENVELOPE_KEYS,
+    VALID_STATUS,
     CatalogError,
     _load_catalog,
     build_envelope,
     contract,
     fail,
+    is_envelope,
     not_found,
     ok,
 )
@@ -87,6 +90,88 @@ class CatalogTests(unittest.TestCase):
         path = self._write("module,tool,code,description\n*,*,OK,a\n")
         with self.assertRaises(CatalogError):
             _load_catalog(path)
+
+
+class CatalogContractHarness(unittest.TestCase):
+    """Calls every YAML-declared tool with sample arguments and checks its envelope."""
+
+    SAMPLES = {"string": "SAMPLE", "integer": 1, "number": 1.0, "boolean": True}
+
+    def _problems(self, spec, fn) -> list[str]:
+        args = {p.name: self.SAMPLES[p.type] for p in spec.parameters if p.required}
+        args.update({p.name: p.default for p in spec.parameters if not p.required})
+        try:
+            env = fn(**args)
+        except Exception as exc:
+            return [f"raised {type(exc).__name__}: {exc}"]
+
+        problems = []
+        if not is_envelope(env):
+            problems.append(f"keys are {tuple(env) if isinstance(env, dict) else type(env).__name__}")
+            return problems
+        if env["module"] != spec.module or env["tool"] != spec.name:
+            problems.append(f"identity is {env['module']}.{env['tool']}")
+        if env["status"] not in VALID_STATUS:
+            problems.append(f"invalid status {env['status']!r}")
+        if not isinstance(env["data"], dict):
+            problems.append("data is not a dict")
+        return problems
+
+    def test_declared_tools_return_valid_envelopes(self):
+        yaml_text = (
+            "module: demo\n"
+            "description: Harness fixture.\n"
+            "tools:\n"
+            "  - name: demo_read\n"
+            "    risk: green\n"
+            "    description: Reads a demo item.\n"
+            "    parameters:\n"
+            "      - name: item\n"
+            "        type: string\n"
+            "        required: true\n"
+            "        description: Item name.\n"
+            "  - name: demo_count\n"
+            "    risk: green\n"
+            "    description: Counts demo items.\n"
+            "    parameters:\n"
+            "      - name: limit\n"
+            "        type: integer\n"
+            "        required: false\n"
+            "        default: 10\n"
+            "        description: Maximum count.\n"
+        )
+
+        @contract("demo", "demo_read")
+        def demo_read(item: str) -> dict:
+            return ok(data={"item": item})
+
+        @contract("demo", "demo_count")
+        def demo_count(limit: int = 10):
+            return not_found(message="none")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "demo.yaml").write_text(yaml_text, encoding="utf-8")
+            specs = load_module_specs(["demo"], Path(tmp))["demo"]
+
+        implementations = {"demo_read": demo_read, "demo_count": demo_count}
+        for spec in specs:
+            with self.subTest(tool=spec.name):
+                self.assertEqual(self._problems(spec, implementations[spec.name]), [])
+
+    def test_undecorated_tool_is_flagged(self):
+        yaml_text = (
+            "module: demo\ndescription: Harness fixture.\ntools:\n"
+            "  - name: demo_raw\n    risk: green\n    description: Raw dict.\n    parameters: []\n"
+        )
+
+        def demo_raw() -> dict:
+            return {"status": "ok"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "demo.yaml").write_text(yaml_text, encoding="utf-8")
+            spec = load_module_specs(["demo"], Path(tmp))["demo"][0]
+
+        self.assertTrue(self._problems(spec, demo_raw))
 
 
 if __name__ == "__main__":

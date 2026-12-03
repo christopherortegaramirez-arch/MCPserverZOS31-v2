@@ -33,7 +33,7 @@ Status: done. Documented in `DOC/DOCSTRINGS.md`.
 
 ### 1.4 Contract test (`tests/test_contract.py`)
 
-Status: pending (next). The envelope unit tests exist; the parametrized catalog check does not yet.
+Status: done. The envelope unit tests and the parametrized harness (`CatalogContractHarness`) check each declared tool with sample arguments; it runs automatically for every module that migrates.
 
 - Set up from day one so that every migrated tool is automatically checked against the envelope contract.
 
