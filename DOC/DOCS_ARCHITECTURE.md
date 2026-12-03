@@ -24,7 +24,7 @@ z/OS (SSH / HTTP)
                     |
                     v
         +-------------------------+      +-------------------------+
-        |   engine/contract.py    |<-----+  errors.csv (single)   |
+        |   engine/contract.py    |<-----+  code.csv (single)     |
         |   (single funnel)       |      |  code -> hint          |
         +------------+------------+      +-------------------------+
                      |
@@ -71,8 +71,8 @@ Fixed keys, always present:
 | `module`    | string  | Module that handled the call (for example `racf`, `jes`)     |
 | `tool`      | string  | Tool name, always with its module prefix                     |
 | `status`    | string  | `ok`, `not_found` or `error`                                 |
-| `code`      | string  | Bridge code, resolved against `errors.csv`                   |
-| `zos_code`  | string  | Native z/OS return or reason code, never altered             |
+| `code`      | string  | Bridge code, resolved against `engine/code.csv`              |
+| `zos_code`  | string  | Native z/OS return or reason code, or `null`; never altered  |
 | `message`   | string  | Human-readable message                                       |
 | `truncated` | boolean | `true` when the data was cut to a size limit                 |
 | `data`      | object  | Tool payload, always a dict (empty dict when there is none)  |
@@ -80,7 +80,8 @@ Fixed keys, always present:
 Rules:
 
 - Native z/OS error codes are never hidden or rewritten. They go into `zos_code`.
-- Error hints are resolved in memory from the single file `errors.csv` (`code -> hint`).
+- Error hints are resolved in memory from the single file `engine/code.csv`. Lookup
+  cascade: `(module, tool, code)` -> `(module, *, code)` -> `(*, *, code)`.
 
 ### Engine facade: `ZOSEngine`
 
@@ -105,7 +106,7 @@ returns the same envelope, the agent parses one format for all 64 tools.
 |----------------------|----------------------------------------------------------------------|
 | `.env` (sectioned)   | `MCP_MODULES`, `MCP_MAX_RISK`, server and transport settings        |
 | `docstrings/*.yaml`  | Tool catalog, parameters, docstrings and risk level (`green`, `amber`, `red`) |
-| `errors.csv`         | Single source of error code hints                                    |
+| `engine/code.csv`    | Single source of error code hints                                    |
 
 ## Security model
 

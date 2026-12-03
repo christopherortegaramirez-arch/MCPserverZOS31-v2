@@ -53,7 +53,7 @@ incident closure.
 5. The YAML tool metadata is the source of truth for the catalog and for the risk semaphore (`green` | `amber` | `red`).
 6. A single sectioned `.env` file configures the server. `server.py` registers only tools matching `MCP_MODULES` and `MCP_MAX_RISK`.
 7. Hard Python validation guardrails (for example UID 0, critical userids, critical groups, critical HLQs) must always be enforced in code, whatever the risk level.
-8. The universal JSON envelope is built exclusively through `engine/contract.py`, with fixed keys: `module`, `tool`, `status` (`ok` | `not_found` | `error`), `code`, `zos_code`, `message`, `truncated`, `data` (always a dict). Never camouflage native z/OS error codes; put them in `zos_code`. Resolve error hints from a single `errors.csv`.
+8. The universal JSON envelope is built exclusively through `engine/contract.py`, with fixed keys: `module`, `tool`, `status` (`ok` | `not_found` | `error`), `code`, `zos_code`, `message`, `truncated`, `data` (always a dict). Never camouflage native z/OS error codes; put them in `zos_code` (single string, or `null`). Resolve error hints from a single `engine/code.csv`, keyed by `(module, tool, code)` with `*` as wildcard.
 9. Diagnostic and development tools (for example raw USS command execution) stay outside the contract and are registered only when `MCP_DEV_TOOLS=true`.
 10. Every tool must pass a parametrized contract test that validates the envelope.
 
@@ -90,7 +90,7 @@ AI agent
 
 Cross-cutting pieces:
 
-- `errors.csv`: single source of error hints, resolved in memory.
+- `engine/code.csv`: single source of error hints, resolved in memory.
 - YAML tool metadata: catalog, module, risk level and parameter definitions.
 - `.env`: one sectioned file for module selection, risk ceiling and server settings.
 - Auditing writes to local rotating logs and to `stderr`, never to `stdout`.

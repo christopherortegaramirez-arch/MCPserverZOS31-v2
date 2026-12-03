@@ -1,0 +1,8 @@
+module,tool,code,description,hint
+*,*,OK,Operation completed successfully,
+*,*,INVALID_INPUT,Invalid or malformed input parameter,Check parameter format and allowed values before retrying.
+*,*,NOT_FOUND,Requested resource was not found,Verify the identifier or list available resources first.
+*,*,NOT_AUTHORIZED,Insufficient z/OS or RACF authority,Check the RACF permissions of the technical user; do not retry blindly.
+*,*,SSH_ERROR,SSH transport error communicating with z/OS,Transient connection failure; retry once or verify z/OS reachability.
+*,*,INTERNAL_ERROR,Unexpected internal bridge error,Check server audit logs for the stack trace.
+*,*,IKJ56500I,TSO could not find the command in any searched library,"Verify the command name and that its library is allocated to the session (STEPLIB, ISPLLIB, SYSPROC or SYSEXEC)."

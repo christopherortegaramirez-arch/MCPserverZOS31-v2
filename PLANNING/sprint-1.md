@@ -12,13 +12,16 @@ Status: done, except the items marked pending.
 - `audit.py`: done. Explicit `init_audit()` (no import side effects), central secret masking, one log file per startup. Correlation IDs: deferred until concurrency requires them.
 - `daemon.py`: done. Shared transport with keep-alive, bounded reconnection (`ensure_connected`), concurrent stdout/stderr draining, `warm_up()` for the startup prewarm.
 - `requirements.txt`: done.
-- Pending: plug `uss.py` behind `MCP_DEV_TOOLS=true`, only to confirm that SSH against the Hercules host responds. The daemon has already been validated against z/OS with `uname -a`.
+- The daemon has already been validated against z/OS with `uname -a`.
 
-### 1.2 The funnel (`engine/contract.py` + `errors.csv`)
+### 1.2 The funnel (`engine/contract.py` + `engine/code.csv`)
 
-- Single envelope constructor: `module`, `tool`, `status`, `code`, `zos_code`, `message`, `truncated`, `data`.
-- Decorator that injects `module` and `tool`, and catches `ConnectionError` raised by the daemon.
-- In-memory loader for the unified `errors.csv`.
+Status: done. Documented in `DOC/CONTRACT.md`.
+
+- Done: single envelope constructor (8 fixed keys, type-validated), `ok`/`not_found`/`fail` constructors, `@contract` decorator (maps `ValueError`, `ConnectionError` and generic exceptions), fail-fast loader for `engine/code.csv`, cascade lookup, `IKJ56500I` entry, 9 unit tests in `tests/test_contract.py` passing.
+- Pending: the decorator does not mask secrets in traceback logs yet (see end of sprint).
+- `zos_code` is a single string, or `null` when there is no native z/OS code.
+
 
 ### 1.3 YAML loader and risk semaphore (`docstrings/`, `server.py`)
 
@@ -28,6 +31,13 @@ Status: done, except the items marked pending.
 ### 1.4 Contract test (`tests/test_contract.py`)
 
 - Set up from day one so that every migrated tool is automatically checked against the envelope contract.
+
+### 1.5 Diagnostic tool `uss.py` (after server)
+
+- Port `engine/uss.py` from v1 (raw USS command execution, audited, RC captured). It stays outside the contract (rule 9) and returns plain text.
+- Adapt it to the v2 daemon (`daemon.execute`) and config.
+- Register it in `server.py` only when `MCP_DEV_TOOLS=true`.
+- Validate with the same `uname -a` check against z/OS.
 
 ## Phase 2: Tracer bullet - JES2 first
 
@@ -46,3 +56,9 @@ Once JES2 runs cleanly with Copilot CLI connected to the v2 MCP:
 3. **TWS/OPC.**
 4. **Db2 DDF:** transplant `daemon_http.py` and verify that the HTTP path goes through the same `contract.py` without changes.
 5. **System Automation / NetView:** built from scratch on the clean base.
+
+## Pending items carried over
+
+- `contract.py` decorator: mask secrets in traceback logs (needs `config` and `audit` wired in the server layer). Deferred from 1.2.
+- Per-module limits in `config.py`, added with each module.
+- Permissions of the key file (775) and the `known_hosts` decision (from the bitacora).
