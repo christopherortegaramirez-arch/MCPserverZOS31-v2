@@ -19,3 +19,8 @@
   - `uss` is the internal dev toolkit, not a shippable module. Its `rexname` entries were removed: `rexname` is now required only for business tools (`docstrings/loader.py`, `TOOL_STANDARD.md`, `DOCSTRINGS.md`). New test in `tests/test_catalog.py`. 53 tests OK.
   - `.github/copilot-instructions.md` gained a section on the uss scope (internal, removed from release).
   - Pending: item 8 (minor), item 5 (dangling `jes2_read_job_output` reference), DA `job_id`/`owner` nulls, item 9 (commit).
+- Session 2026-12-04 (jes2 closing, item 9):
+  - Item 8 discarded: the `info` branch in `jes2.py` stays because `addMcpInfo` is part of the universal REXX footer, reused by the ~60 tools to come. `ValueError` to `INVALID_INPUT` is the documented contract (`DOC/CONTRACT.md`).
+  - Commit `5d08b65` "Add jes2_list_jobs on the REXX template actor" (all changes except `copilot-haiku.sh`). 53 unit tests OK.
+  - `PLANNING/sprint-1.md`: jes2 status set to in progress, `jes2_read_job_output` next.
+  - Pending: item 5 (`jes2_read_job_output` reference, closes with that tool), DA `job_id`/`owner` nulls.
