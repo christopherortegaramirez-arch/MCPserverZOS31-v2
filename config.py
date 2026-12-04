@@ -40,7 +40,7 @@ class Settings(BaseSettings):
         description="Modules to register, comma-separated (e.g. jes,ds)"
     )
     mcp_max_risk: Literal["green", "amber", "red"] = Field(
-        default="red",
+        default="green",
         alias="MCP_MAX_RISK",
         description="Risk ceiling for registered tools"
     )

@@ -3,9 +3,12 @@
 import csv
 import functools
 import logging
+import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
+
+from audit import mask_registered_secrets
 
 CODES_PATH = Path(__file__).with_name("code.csv")
 CATALOG_COLUMNS = ("module", "tool", "code", "description", "hint")
@@ -141,7 +144,10 @@ def contract(module: str, tool: str) -> Callable[[Callable[..., Any]], Callable[
             except ConnectionError as err:
                 outcome = fail("SSH_ERROR", message=str(err))
             except Exception:
-                logger.exception("Unhandled error in %s.%s", module, tool)
+                logger.error(
+                    "Unhandled error in %s.%s\n%s",
+                    module, tool, mask_registered_secrets(traceback.format_exc()),
+                )
                 outcome = fail("INTERNAL_ERROR")
 
             if isinstance(outcome, ContractResult):

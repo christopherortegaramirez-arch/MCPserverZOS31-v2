@@ -74,12 +74,26 @@ def init_audit() -> logging.Logger:
     return logger
 
 
+_registered_secrets: set[str] = set()
+
+
+def register_secret(value: Optional[str]) -> None:
+    """Registers a process-wide secret so unhandled-error logs mask it too."""
+    if value:
+        _registered_secrets.add(value)
+
+
 def mask_secrets(text: str, secrets: Iterable[str] = ()) -> str:
     """Replaces every known secret in text with a fixed mask."""
     for secret in secrets:
         if secret:
             text = text.replace(secret, MASK)
     return text
+
+
+def mask_registered_secrets(text: str) -> str:
+    """Masks text using every secret registered with register_secret()."""
+    return mask_secrets(text, tuple(_registered_secrets))
 
 
 def audit_event(
