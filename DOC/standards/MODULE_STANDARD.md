@@ -26,6 +26,8 @@ Rules:
 
 - The module name is lowercase: letters, digits and underscores, starting with a
   letter (`^[a-z][a-z0-9_]*$`). It is the prefix of every tool name.
+- The module declares a `rexcode`: three uppercase letters (`RAC` for `racf`), unique
+  across modules. It is the first three characters of every `rexname` of the module.
 - The folder name, the file names and the `module:` key in the YAML must match.
 - Helpers shared by several modules live in `engine/`, not in another module's
   folder. Domain parsing lives in the module; transport lives in `daemon.py`.

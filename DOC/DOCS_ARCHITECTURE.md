@@ -13,14 +13,17 @@ leaves the engine as the same dictionary shape. The MCP layer only serializes it
 
 ```text
 z/OS (SSH / HTTP)
-         |
-         v
-  daemon.py / daemon_http.py           raw text (SSH) / HTTP response
-         |
-         +--> engine/racf/     --+
-         +--> engine/jes2.py   --+    parse z/OS output and extract data only
-         +--> engine/tws.py    --+
-         +--> engine/db2_ddf   --+
+         ^                |
+         | REXX script    | raw text (SSH) / HTTP response
+         | (ephemeral)    v
+  daemon.py / daemon_http.py           transport, no business logic
+         ^                |
+         | REXX script    | raw text
+         |                v
+  engine/racf/     --+ <----> engine/rexx/   render_template(name, **constants)
+  engine/jes2.py   --+        REXX template actor: returns script text only
+  engine/tws.py    --+        (no I/O, no z/OS access)
+  engine/db2_ddf   --+        parse z/OS output and extract data only
                     |
                     v
         +-------------------------+      +-------------------------+
@@ -58,6 +61,18 @@ z/OS (SSH / HTTP)
 
 Domain modules return parsed data and error codes. They never build the response
 envelope themselves.
+
+### Template actor: `engine/rexx/`
+
+- Renders REXX scripts from templates stored in `engine/rexx/templates/`. Each
+  script is `_header.rexx` + `<REXNAME>.rexx` + `_footer.rexx`, concatenated at
+  render time.
+- Placeholders (`{{NAME}}`) are filled only with constants and strictly validated
+  values. The loader never executes, writes or deletes anything.
+- Scripts are sent through the daemon, run on z/OS and removed there. No template
+  or member is kept on z/OS.
+- Diagnostics come back as `MCP_DIAG|code|hex` lines and are parsed by the domain
+  module, then mapped to `engine/code.csv` by `contract.py`.
 
 ### Funnel: `engine/contract.py`
 

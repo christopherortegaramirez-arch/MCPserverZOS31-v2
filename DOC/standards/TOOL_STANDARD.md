@@ -6,7 +6,7 @@ Read `DOC/standards/MODULE_STANDARD.md` first.
 
 ## Naming
 
-- Mandatory prefix: `<module>_`, for example `jes_list_jobs`, `racf_describe_user`.
+- Mandatory prefix: `<module>_`, for example `jes2_list_jobs`, `racf_describe_user`.
   The loader rejects any other name.
 - Lowercase snake_case. The name is the identifier used in YAML, in `server.py`
   `IMPLEMENTATIONS` and in the tests. All three must match exactly.
@@ -19,9 +19,11 @@ Every tool is declared in `modules/<module>/<module>.yaml`:
 ```yaml
 module: racf
 description: RACF security administration.
+rexcode: RAC
 tools:
   - name: racf_describe_user
     risk: green
+    rexname: RACDU000
     description: Describes a RACF userid using LISTUSER. Read-only.
     when_to_use:
       - Before modifying a userid.
@@ -49,6 +51,7 @@ Keys:
 |-----|----------|------|
 | `name` | yes | Module prefix, see naming. |
 | `risk` | yes | `green`, `amber` or `red`. Drives the risk filter. |
+| `rexname` | yes | REXX template name `MMMTTVVV`, see REXX templates. |
 | `description` | yes | One or two sentences: what it does and whether it changes state. |
 | `parameters` | yes | List, may be empty. Each parameter follows the rules below. |
 | `dev_tool` | no | `true` for diagnostic tools. Default `false`. |
@@ -139,6 +142,22 @@ serializes the dict; it never adds or changes fields.
   `code`, `description` and `hint`.
 - Lookup cascade: `(module, tool, code)`, then `(module, *, code)`, then `(*, *, code)`.
 - Declare the same codes in the YAML `errors` block so the agent knows them.
+- Message codes raised by the REXX template use `<PREF><SEVERITY><NN>` (for example
+  `RACDUE01`), where `PREF` is the first five characters of `rexname`, `SEVERITY` is
+  `I`, `W` or `E`, and `NN` is two digits. Each one is a row in `engine/code.csv`.
+
+## REXX templates
+
+- Every tool has a `rexname` in its YAML entry, whether or not it runs REXX.
+- `rexname` is 8 characters `MMMTTVVV`, validated with `^[A-Z]{5}[0-9]{3}$`:
+  - `MMM`: the module `rexcode`.
+  - `TT`: two uppercase letters that identify the tool inside the module (`DU` for
+    `racf_describe_user`). Unique within the module.
+  - `VVV`: three-digit body version (`000`). Older versions are kept for rollback.
+- The body lives in `engine/rexx/templates/<rexname>.rexx`. The shared header and
+  footer are `_header.rexx` and `_footer.rexx` in the same folder.
+- The body calls `call finish` on every path and does not define `signal on` or the
+  footer routines.
 
 ## Tests
 
@@ -159,5 +178,6 @@ serializes the dict; it never adds or changes fields.
 4. Inputs are validated before any z/OS call.
 5. Returns only through `ok`, `not_found` or `fail`, with `data` as a dict.
 6. Every error code exists in `engine/code.csv` and in the YAML `errors` block.
-7. An `example` uses real parameter names.
-8. The contract harness passes. The tool is checked against z/OS when it touches the mainframe.
+7. `rexname` is set, matches `MMMTTVVV`, starts with the module `rexcode`, and its body exists in `engine/rexx/templates/`.
+8. An `example` uses real parameter names.
+9. The contract harness passes. The tool is checked against z/OS when it touches the mainframe.
