@@ -51,7 +51,7 @@ Keys:
 |-----|----------|------|
 | `name` | yes | Module prefix, see naming. |
 | `risk` | yes | `green`, `amber` or `red`. Drives the risk filter. |
-| `rexname` | yes | REXX template name `MMMTTVVV`, see REXX templates. |
+| `rexname` | yes, unless `dev_tool: true` | REXX template name `MMMTTVVV`, see REXX templates. |
 | `description` | yes | One or two sentences: what it does and whether it changes state. |
 | `parameters` | yes | List, may be empty. Each parameter follows the rules below. |
 | `dev_tool` | no | `true` for diagnostic tools. Default `false`. |
@@ -111,6 +111,11 @@ Rules:
 - `data` is always a dict. Use an empty dict when there is no payload.
 - Put native z/OS codes in `zos_code`, unchanged. Put bridge codes in `code`,
   which must exist in `engine/code.csv`.
+- When a REXX exec exits with `rc != 0` and emits no MCP error, return
+  `fail("INTERNAL_ERROR", message=<stdout + stderr, stripped and bounded>, zos_code=<native code or None>)`.
+  Find the native code with `engine/rexx/output.py:find_native_code`, searching only the `MCP_MSG`
+  texts and `stderr`, never data rows (job names such as `PAYR0001` match the pattern).
+  The RC is not kept in the envelope.
 - Handle expected failures inside the tool with `ok`, `not_found` or `fail`. The
   `@contract` decorator only maps unexpected exceptions.
 - The tool stays a thin wrapper: parsing lives in the module, transport in `daemon.py`.
@@ -148,7 +153,8 @@ serializes the dict; it never adds or changes fields.
 
 ## REXX templates
 
-- Every tool has a `rexname` in its YAML entry, whether or not it runs REXX.
+- Every business tool has a `rexname` in its YAML entry, whether or not it runs REXX.
+  `dev_tool: true` entries may omit it.
 - `rexname` is 8 characters `MMMTTVVV`, validated with `^[A-Z]{5}[0-9]{3}$`:
   - `MMM`: the module `rexcode`.
   - `TT`: two uppercase letters that identify the tool inside the module (`DU` for
@@ -178,6 +184,6 @@ serializes the dict; it never adds or changes fields.
 4. Inputs are validated before any z/OS call.
 5. Returns only through `ok`, `not_found` or `fail`, with `data` as a dict.
 6. Every error code exists in `engine/code.csv` and in the YAML `errors` block.
-7. `rexname` is set, matches `MMMTTVVV`, starts with the module `rexcode`, and its body exists in `engine/rexx/templates/`.
+7. For business tools, `rexname` is set, matches `MMMTTVVV`, starts with the module `rexcode`, and its body exists in `engine/rexx/templates/`. Dev tools are exempt.
 8. An `example` uses real parameter names.
 9. The contract harness passes. The tool is checked against z/OS when it touches the mainframe.

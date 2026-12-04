@@ -28,8 +28,11 @@ PARAM_TYPES = {"string", "integer", "number", "boolean"}
 MODULE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
 MODULE_KEYS = {"module", "description", "tools"}
+MODULE_OPTIONAL = {"rexcode"}
+REXCODE = re.compile(r"[A-Z]{3}")
+REXNAME = re.compile(r"[A-Z]{5}[0-9]{3}")
 TOOL_REQUIRED = {"name", "risk", "description", "parameters"}
-TOOL_OPTIONAL = {"dev_tool", "when_to_use", "when_not_to_use", "returns", "errors", "example"}
+TOOL_OPTIONAL = {"dev_tool", "rexname", "when_to_use", "when_not_to_use", "returns", "errors", "example"}
 PARAM_REQUIRED = {"name", "type", "required", "description"}
 PARAM_OPTIONAL = {"default"}
 
@@ -127,6 +130,11 @@ def _parse_tool(raw: Any, module: str, file_name: str) -> ToolSpec:
     dev_tool = raw.get("dev_tool", False)
     if not isinstance(dev_tool, bool):
         raise CatalogError(f"{where}: 'dev_tool' must be true or false")
+    if "rexname" in raw:
+        if not REXNAME.fullmatch(str(raw["rexname"])):
+            raise CatalogError(f"{where}: rexname must match MMMTTVVV (^[A-Z]{{5}}[0-9]{{3}}$)")
+    elif not dev_tool:
+        raise CatalogError(f"{where}: rexname is required unless dev_tool is true")
     if not isinstance(raw["parameters"], list):
         raise CatalogError(f"{where}: 'parameters' must be a list")
 
@@ -155,7 +163,7 @@ def _parse_file(path: Path, module: str) -> list[ToolSpec]:
     except yaml.YAMLError as exc:
         raise CatalogError(f"{path.name}: invalid YAML: {exc}") from exc
 
-    _check_keys(data, MODULE_KEYS, set(), path.name)
+    _check_keys(data, MODULE_KEYS, MODULE_OPTIONAL, path.name)
     if data["module"] != module:
         raise CatalogError(f"{path.name}: declares module '{data['module']}', expected '{module}'")
     _text(data["description"], f"{path.name}.description")
@@ -166,6 +174,13 @@ def _parse_file(path: Path, module: str) -> list[ToolSpec]:
     names = [s.name for s in specs]
     if len(set(names)) != len(names):
         raise CatalogError(f"{path.name}: duplicate tool names")
+    if "rexcode" in data:
+        rexcode = str(data["rexcode"])
+        if not REXCODE.fullmatch(rexcode):
+            raise CatalogError(f"{path.name}: rexcode must be three uppercase letters")
+        for raw in data["tools"]:
+            if "rexname" in raw and not str(raw["rexname"]).startswith(rexcode):
+                raise CatalogError(f"{path.name}:{raw['name']}: rexname must start with rexcode '{rexcode}'")
     return specs
 
 

@@ -1,13 +1,28 @@
 onSyn:
-  txt = "SYNTAX line "sigl": "condition('C')" "condition('D')
-  call addMcpMsg pref || "E90", txt
+  synTxt = "SYNTAX line "sigl": "condition('C')" "condition('D')
+  call addMcpErr pref || "E90", synTxt
   call finish
 
 onNov:
-  call addMcpMsg pref || "E91", "NOVALUE line "sigl": "condition('D')
+  call addMcpErr pref || "E91", "NOVALUE line "sigl": "condition('D')
   call finish
 
-addMcpMsg: procedure expose mcpMsg.
+addMcpErr: procedure expose mcpMsg.
+parse arg vCode, vTxt
+  call storeMsg vCode, vTxt
+return
+
+addMcpWarn: procedure expose mcpMsg.
+parse arg vCode, vTxt
+  call storeMsg vCode, vTxt
+return
+
+addMcpInfo: procedure expose mcpMsg.
+parse arg vCode, vTxt
+  call storeMsg vCode, vTxt
+return
+
+storeMsg: procedure expose mcpMsg.
 parse arg vCode, vTxt
   x = mcpMsg.0 + 1
   mcpMsg.0 = x
@@ -19,6 +34,6 @@ finish:
   signal off syntax
   signal off novalue
   do v = 1 to mcpMsg.0
-    say "{{DIAG_KEYWORD}}|" || mcpMsg.v.code || "|" || c2x(mcpMsg.v.txt)
+    say "{{MSG_KEYWORD}}|" || mcpMsg.v.code || "|" || c2x(mcpMsg.v.txt)
   end
   exit 0

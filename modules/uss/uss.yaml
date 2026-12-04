@@ -17,3 +17,29 @@ tools:
         required: true
         description: "Full command line to run in the USS shell, for example 'uname -a'."
     example: 'uss_run_command(command="uname -a")'
+  - name: uss_run_rexx_template
+    risk: red
+    dev_tool: true
+    description: "Renders a REXX template (header + body + footer), uploads it to a temporary file in USS, runs it and deletes it. Lab only."
+    when_to_use:
+      - "Testing a REXX body on the lab before wiring it into a Python tool."
+      - "Filling the body placeholders from a JSON object without touching the loader."
+    when_not_to_use:
+      - "Client deployments: this tool is not shipped, so it stays unregistered there."
+    returns: "First line RC=<exit code>, followed by stdout. When stderr is not empty, a '--- stderr ---' section follows."
+    parameters:
+      - name: template
+        type: string
+        required: true
+        description: "REXX template name MMMTTVVV, for example JESLJ000 (body in engine/rexx/templates/)."
+      - name: substitutions
+        type: string
+        required: false
+        default: "{}"
+        description: "JSON object of placeholder -> value, for example '{\"JOB_NAME\": \"CLEARMAN\"}'. Values are inserted as-is."
+      - name: args
+        type: string
+        required: false
+        default: ""
+        description: "Shell-style list of positional arguments passed to the REXX script, for example 'ST CLEARMAN'."
+    example: 'uss_run_rexx_template(template="JESLJ000", substitutions="{\"JOB_NAME\": \"CLEARMAN\", \"QUEUE\": \"ST\"}")'

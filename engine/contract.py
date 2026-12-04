@@ -31,11 +31,15 @@ class ContractResult:
     message: str = ""
     truncated: bool = False
     data: dict = field(default_factory=dict)
+    warnings: list[dict[str, str]] = field(default_factory=list)
 
 
 def ok(data: Optional[dict] = None, code: str = "OK", message: str = "",
-       truncated: bool = False, zos_code: Optional[str] = None) -> ContractResult:
-    return ContractResult("ok", code, zos_code, message, truncated, data or {})
+       truncated: bool = False, zos_code: Optional[str] = None,
+       warnings: Optional[list[dict[str, str]]] = None) -> ContractResult:
+    return ContractResult("ok", code, zos_code, message, truncated, data or {},
+                          list(warnings or []))
+
 
 
 def not_found(code: str = "NOT_FOUND", message: str = "", zos_code: Optional[str] = None,
@@ -78,6 +82,11 @@ def resolve_code(module: str, tool: str, code: str) -> Optional[dict[str, str]]:
     return None
 
 
+def _sentence(text: str) -> str:
+    text = text.strip()
+    return text if text.endswith((".", "!", "?")) else text + "."
+
+
 def _hints(module: str, tool: str, result: ContractResult) -> list[str]:
     hints: list[str] = []
     for code in (result.zos_code, result.code):
@@ -108,12 +117,22 @@ def build_envelope(module: str, tool: str, result: ContractResult) -> dict[str, 
         raise ValueError("envelope field 'truncated' must be bool")
     if not isinstance(result.data, dict):
         raise ValueError("envelope field 'data' must be dict")
+    if not isinstance(result.warnings, list) or not all(
+            isinstance(w, dict) and isinstance(w.get("code"), str) and isinstance(w.get("message"), str)
+            for w in result.warnings):
+        raise ValueError("envelope warnings must be a list of {code, message} dicts")
 
-    parts = [result.message] if result.message else []
+    parts = [_sentence(result.message)] if result.message else []
     if result.status != "ok":
         for hint in _hints(module, tool, result):
-            if hint not in parts:
-                parts.append(hint)
+            if _sentence(hint) not in parts:
+                parts.append(_sentence(hint))
+
+    data = dict(result.data)
+    if result.warnings:
+        if "warnings" in data:
+            raise ValueError("data already has a 'warnings' key; it is reserved for envelope warnings")
+        data["warnings"] = list(result.warnings)
 
     return {
         "module": module,
@@ -123,7 +142,7 @@ def build_envelope(module: str, tool: str, result: ContractResult) -> dict[str, 
         "zos_code": result.zos_code,
         "message": " ".join(parts),
         "truncated": result.truncated,
-        "data": result.data,
+        "data": data,
     }
 
 

@@ -47,7 +47,7 @@ incident closure.
 ### Governance
 
 1. `_ref_v1/` is READ-ONLY. NEVER modify anything inside it and NEVER scan it recursively. Only read the specific file requested when migrating a component.
-2. Every tool name must use a mandatory module prefix, for example `racf_`, `jes_`, `db2_`, `tws_`, `ds_`.
+2. Every tool name must use a mandatory module prefix, for example `racf_`, `jes2_`, `db2_`, `tws_`, `ds_`.
 3. Stateless architecture: NO `prepare_*` tools, NO `confirm_*` tools, NO `approval_token`, NO in-memory approval stores. Workflow and approvals live in ServiceNow or in CLI-native prompts.
 4. Public MCP surfaces (tool names, parameters, envelope keys, YAML docstrings, technical docs) are strictly in English.
 5. The YAML tool metadata is the source of truth for the catalog and for the risk semaphore (`green` | `amber` | `red`).
@@ -84,6 +84,16 @@ The binding standards for every module and tool are in `DOC/standards/`:
 - `DOC/standards/TOOL_STANDARD.md`: naming, YAML entry, risk levels, parameters, implementation, envelope, error codes and tests.
 
 Before creating or changing any module or tool, read both documents and follow them. The fixed envelope (`module`, `tool`, `status`, `code`, `zos_code`, `message`, `truncated`, `data`) is built only by `engine/contract.py`; tool-specific content goes only in `data`. Dev tools (`dev_tool: true`) are an exception and must never be used as a template. `uss_run_command` is our own development and diagnostic tool: it is for our use only, it is never shipped to clients and it is never a reference for business tools. If a standard and the code disagree, stop and ask before changing either.
+
+## USS module: internal development toolkit
+
+- The `uss` module (`modules/uss/`) is our own development and diagnostic toolkit. It is for
+  the developers only, it is never shipped to clients and it is removed from the release build.
+- Everything done in `modules/uss/` serves our coding work. Do not apply module, `rexcode`, or
+  `rexname` standards to it, and do not use it as a template for business tools.
+- New diagnostic tools may be added there as `dev_tool: true`. Keep them visible: list `uss`
+  first in `MCP_MODULES` and in the catalog, since they are the ones used most while coding.
+- Dev tools stay outside the envelope contract and are registered only when `MCP_DEV_TOOLS=true`.
 
 ## Flow and layers
 

@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from audit import register_secret
 from docstrings.loader import load_module_specs
 from engine.contract import (
     ENVELOPE_KEYS,
@@ -43,11 +44,29 @@ class EnvelopeTests(unittest.TestCase):
         env = build_envelope("racf", "racf_delete_group",
                              fail("NOT_AUTHORIZED", zos_code="ZZZ9999I", message="raw text"))
         self.assertEqual(env["zos_code"], "ZZZ9999I")
-        self.assertEqual(env["message"], "raw text Check the RACF permissions of the technical user; do not retry blindly.")
+        self.assertEqual(env["message"], "raw text. Check the RACF permissions of the technical user; do not retry blindly.")
 
     def test_ok_status_never_adds_hints(self):
         env = build_envelope("ds", "ds_read", ok(code="NOT_FOUND"))
         self.assertEqual(env["message"], "")
+
+
+class WarningsEnvelopeTests(unittest.TestCase):
+    def test_warnings_go_to_data_and_keep_envelope_keys(self):
+        warning = {"code": "JESLJW05", "message": "Partial spool"}
+        env = build_envelope("jes2", "jes2_list_jobs", ok(data={"jobs": []}, warnings=[warning]))
+        self.assertEqual(tuple(env.keys()), ENVELOPE_KEYS)
+        self.assertEqual(env["status"], "ok")
+        self.assertEqual(env["data"], {"jobs": [], "warnings": [warning]})
+
+    def test_caller_data_is_not_mutated(self):
+        data = {"jobs": []}
+        build_envelope("jes2", "jes2_list_jobs", ok(data=data, warnings=[{"code": "W", "message": "m"}]))
+        self.assertEqual(data, {"jobs": []})
+
+    def test_malformed_warning_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "warnings"):
+            build_envelope("jes2", "jes2_list_jobs", ok(warnings=[{"code": "W"}]))
 
 
 class DecoratorTests(unittest.TestCase):
@@ -64,6 +83,19 @@ class DecoratorTests(unittest.TestCase):
 
             env = tool()
             self.assertEqual((env["status"], env["code"]), ("error", code))
+
+    def test_unhandled_error_log_masks_registered_secret(self):
+        register_secret("S3cretPwd")
+
+        @contract("racf", "racf_probe")
+        def tool():
+            raise RuntimeError("login failed for password S3cretPwd")
+
+        with self.assertLogs("mcp_zos_audit", level="ERROR") as logs:
+            env = tool()
+        self.assertEqual(env["code"], "INTERNAL_ERROR")
+        self.assertNotIn("S3cretPwd", "\n".join(logs.output))
+        self.assertIn("********", "\n".join(logs.output))
 
     def test_existing_envelope_is_not_wrapped_twice(self):
         envelope = build_envelope("ds", "ds_read", ok())
@@ -123,6 +155,7 @@ class CatalogContractHarness(unittest.TestCase):
             "description: Harness fixture.\n"
             "tools:\n"
             "  - name: demo_read\n"
+            "    rexname: DEMOR000\n"
             "    risk: green\n"
             "    description: Reads a demo item.\n"
             "    parameters:\n"
@@ -131,6 +164,7 @@ class CatalogContractHarness(unittest.TestCase):
             "        required: true\n"
             "        description: Item name.\n"
             "  - name: demo_count\n"
+            "    rexname: DEMOR000\n"
             "    risk: green\n"
             "    description: Counts demo items.\n"
             "    parameters:\n"
@@ -164,7 +198,7 @@ class CatalogContractHarness(unittest.TestCase):
     def test_undecorated_tool_is_flagged(self):
         yaml_text = (
             "module: demo\ndescription: Harness fixture.\ntools:\n"
-            "  - name: demo_raw\n    risk: green\n    description: Raw dict.\n    parameters: []\n"
+            "  - name: demo_raw\n    rexname: DEMOR000\n    risk: green\n    description: Raw dict.\n    parameters: []\n"
         )
 
         def demo_raw() -> dict:

@@ -1,0 +1,53 @@
+module: jes2
+rexcode: JES
+description: "JES2 job management through SDSF: list jobs, started tasks and TSUs, and read spool output. Read-only tools are green."
+tools:
+  - name: jes2_list_jobs
+    rexname: JESLJ003
+    risk: green
+    description: "Lists jobs, started tasks and TSUs in an SDSF queue. Read-only."
+    when_to_use:
+      - "Finding a job by name, JOBID, owner or system before reading its output."
+      - "Checking the status and return code of recent jobs."
+    when_not_to_use:
+      - "Reading the spool output of a job: use jes2_read_job_output."
+    returns: "Envelope with data.jobs (list of job rows), data.returned, data.matched (all rows that match the filters, even beyond limit) and the applied filters. truncated is true when matched is greater than limit."
+    errors:
+      INVALID_INPUT: "A parameter has an invalid format or value."
+      JESLJE01: "ISFCALLS ON failed for the SDSF session."
+      JESLJE02: "ISFEXEC failed for the requested queue; the SDSF text is in message."
+      JESLJE03: "Unsupported SDSF queue."
+      JESLJW01: "The query returned no rows; check the filters."
+      JESLJI01: "No jobs match the given filters."
+    parameters:
+      - name: job_name
+        type: string
+        required: false
+        default: null
+        description: "Job name or wildcard pattern. Null means no name filter."
+      - name: job_id
+        type: string
+        required: false
+        default: null
+        description: "Exact JOBID (for example JOB00123) or a wildcard pattern. Null means no JOBID filter."
+      - name: queue
+        type: string
+        required: false
+        default: null
+        description: "SDSF queue: ST (executing and finished jobs) or DA (active address spaces). Null uses the default queue (ST)."
+      - name: owner
+        type: string
+        required: false
+        default: null
+        description: "Owner userid or wildcard pattern. Null means no owner filter."
+      - name: system_name
+        type: string
+        required: false
+        default: null
+        description: "System name or wildcard pattern. Only valid with queue DA; rejected with INVALID_INPUT in queue ST, where SDSF does not return SYSNAME. Null means no system filter."
+      - name: limit
+        type: integer
+        required: false
+        default: 100
+        description: "Maximum number of rows to return. Default 100."
+    example: 'jes2_list_jobs(job_name="PAYROLL*", limit=20)'

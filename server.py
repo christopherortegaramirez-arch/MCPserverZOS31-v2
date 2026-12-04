@@ -20,10 +20,13 @@ from audit import audit_event, init_audit
 from config import settings
 from daemon import daemon
 from docstrings.loader import load_module_specs, register_module_tools
+from modules.jes2.jes2 import list_jobs as jes2_list_jobs
 from modules.uss.uss import run_command as uss_run_command
+from modules.uss.uss import run_rexx_template as uss_run_rexx_template
 
 IMPLEMENTATIONS: dict[str, dict[str, Callable]] = {
-    "uss": {"uss_run_command": uss_run_command},
+    "jes2": {"jes2_list_jobs": jes2_list_jobs},
+    "uss": {"uss_run_command": uss_run_command, "uss_run_rexx_template": uss_run_rexx_template},
 }
 
 mcp = FastMCP(name="MCP z/OS Bridge v2")

@@ -19,7 +19,7 @@ Status: done, except the items marked pending.
 Status: done. Documented in `DOC/CONTRACT.md`.
 
 - Done: single envelope constructor (8 fixed keys, type-validated), `ok`/`not_found`/`fail` constructors, `@contract` decorator (maps `ValueError`, `ConnectionError` and generic exceptions), fail-fast loader for `engine/code.csv`, cascade lookup, `IKJ56500I` entry, 9 unit tests in `tests/test_contract.py` passing.
-- Pending: the decorator does not mask secrets in traceback logs yet (see end of sprint).
+- Done: unhandled-error tracebacks are masked with secrets registered via `audit.register_secret()`.
 - `zos_code` is a single string, or `null` when there is no native z/OS code.
 
 
@@ -57,10 +57,12 @@ Status: done. Documented in `DOC/standards/MODULE_STANDARD.md` and `DOC/standard
 
 ## Phase 2: Tracer bullet - JES2 first
 
+Status: in progress. `jes2_list_jobs` done (body `JESLJ003`, 53 unit tests OK, live-checked on VS01); `jes2_read_job_output` is next. Analysis and tool list in `PLANNING/jes2_migration_v1_to_v2.md`. Open topics in `PLANNING/jes2_temas_pendientes.md`.
+
 Once the skeleton runs, JES2 is the best module to exercise v2 end to end, not RACF or Db2:
 
 - **Right size:** much smaller than RACF (28 tools), so it works against z/OS the same day.
-- **Exercises the whole diagram:** uses `daemon.py` plus real ephemeral REXX. It covers the three envelope states (`ok`, `not_found` for a non-existent job, and `error`), the `truncated` flag with large spool output, and the real risk filter: starting with `MCP_MAX_RISK=green` makes `jes_submit_job` disappear from the catalog, and raising it to `amber` brings it back.
+- **Exercises the whole diagram:** uses `daemon.py` plus real ephemeral REXX. It covers the three envelope states (`ok`, `not_found` for a non-existent job, and `error`), the `truncated` flag with large spool output, and the real risk filter: starting with `MCP_MAX_RISK=green` makes `jes2_submit_job` disappear from the catalog, and raising it to `amber` brings it back.
 - **Highest payoff:** v1 JES2 built dictionaries by hand and held submission tokens. Porting it to stateless validates that the new design holds up against the real mainframe.
 
 ## Phase 3: Cascade
@@ -75,6 +77,5 @@ Once JES2 runs cleanly with Copilot CLI connected to the v2 MCP:
 
 ## Pending items carried over
 
-- `contract.py` decorator: mask secrets in traceback logs (needs `config` and `audit` wired in the server layer). Deferred from 1.2.
 - Per-module limits in `config.py`, added with each module.
-- Permissions of the key file (775) and the `known_hosts` decision (from the bitacora).
+- Permissions of the public key file (775, not secret) and the `known_hosts` decision (from the bitacora).

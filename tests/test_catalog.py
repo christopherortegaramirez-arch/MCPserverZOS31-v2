@@ -14,6 +14,7 @@ CATALOG = dedent("""\
     description: Demo module for loader tests.
     tools:
       - name: demo_read
+        rexname: DEMOR000
         risk: green
         description: Reads a demo item.
         when_to_use:
@@ -33,6 +34,7 @@ CATALOG = dedent("""\
           not_found: The item does not exist.
         example: demo_read(item="A")
       - name: demo_purge
+        rexname: DEMOR001
         risk: red
         dev_tool: true
         description: Purges a demo item.
@@ -80,6 +82,17 @@ class CatalogLoaderTests(unittest.TestCase):
     def test_tool_name_without_module_prefix_fails(self):
         with self.assertRaisesRegex(CatalogError, "must start with 'demo_'"):
             _load(CATALOG.replace("name: demo_read", "name: read"))
+
+    def test_rexname_must_start_with_module_rexcode(self):
+        with self.assertRaisesRegex(CatalogError, "rexname must start with rexcode 'RAC'"):
+            _load(CATALOG.replace("module: demo\n", "module: demo\nrexcode: RAC\n"))
+        self.assertEqual(len(_load(CATALOG.replace("module: demo\n", "module: demo\nrexcode: DEM\n"))), 2)
+
+    def test_rexname_is_required_only_for_business_tools(self):
+        without_rexname = CATALOG.replace("    rexname: DEMOR001\n", "")
+        self.assertEqual(len(_load(without_rexname)), 2)
+        with self.assertRaisesRegex(CatalogError, "rexname is required unless dev_tool is true"):
+            _load(CATALOG.replace("    rexname: DEMOR000\n", ""))
 
     def test_yaml_signature_mismatch_fails(self):
         read, _ = _load(CATALOG)

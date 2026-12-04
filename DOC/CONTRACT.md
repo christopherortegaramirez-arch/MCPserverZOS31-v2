@@ -18,20 +18,27 @@ The envelope always has exactly these 8 keys, in this order:
 | `status`    | string  | One of `ok`, `not_found`, `error`.                                |
 | `code`      | string  | Non-empty. `OK` on success, never `null`.                         |
 | `zos_code`  | string or null | Native z/OS code (for example `ICH408I`), or `null`. Never altered. |
-| `message`   | string  | Human-readable text. Empty string when there is nothing to add.   |
+| `message`   | string  | Human-readable text. Empty string when there is nothing to add. On `ok`, it carries informational text (for example `TODO OK`). |
 | `truncated` | boolean | `true` when `data` was cut to a size limit. Status stays `ok`.    |
-| `data`      | object  | Always a dict. `{}` when there is no payload.                     |
+| `data`      | object  | Always a dict. `{}` when there is no payload. Holds `warnings` (list of `{code, message}`) when the REXX body emitted warnings. |
 
 ## Building results
 
 Tools return a `ContractResult` built by one of three constructors:
 
-- `ok(data=None, code="OK", message="", truncated=False, zos_code=None)`
+- `ok(data=None, code="OK", message="", truncated=False, zos_code=None, warnings=None)`
 - `not_found(code="NOT_FOUND", message="", zos_code=None, data=None)`
 - `fail(code="INTERNAL_ERROR", message="", zos_code=None, data=None)`
 
 `fail` sets `status: "error"`. The decorator `@contract(module, tool)` converts the
 result into the envelope.
+
+Warnings never change `status`. `build_envelope` copies them into `data["warnings"]`
+and leaves the caller's `data` untouched. A caller `data` that already has a `warnings`
+key is rejected.
+
+REXX output (`engine/rexx/output.py`) maps message levels: `E` is an error, `W` a warning
+(`data.warnings`) and `I` an informational message (`message`).
 
 ## Error catalog (`engine/code.csv`)
 

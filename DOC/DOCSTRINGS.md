@@ -19,6 +19,7 @@ description: RACF security administration.
 tools:
   - name: racf_describe_user        # mandatory prefix: <module>_
     risk: green                     # green | amber | red
+    rexname: RACDU000               # MMMTTVVV, required unless dev_tool: true (see TOOL_STANDARD.md)
     description: Describes a RACF userid using LISTUSER. Read-only.
     when_to_use:                    # optional
       - Before modifying a userid.
@@ -48,6 +49,7 @@ The loader raises `CatalogError` and the server does not start when:
 
 - a required key is missing or an unknown key is present;
 - `risk` is not `green`, `amber` or `red`;
+- `rexname` is missing on a business tool, or does not match `MMMTTVVV` (`^[A-Z]{5}[0-9]{3}$`);
 - a tool name does not start with `<module>_`;
 - YAML parameters differ from the Python function signature (names, required flag or default);
 - a YAML tool has no implementation, or an implementation has no YAML entry.

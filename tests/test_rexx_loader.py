@@ -4,13 +4,42 @@ from pathlib import Path
 from unittest import mock
 
 from engine.rexx import loader
-from engine.rexx.loader import DIAG_KEYWORD, TemplateError, render_template
+from engine.rexx.loader import DIAG_KEYWORD, MSG_KEYWORD, TemplateError, render_template
+from engine.rexx.output import RexxOutputError, parse_output
 
 REAL_TEMPLATES = Path(loader.TEMPLATES_DIR)
 BODY = 'address TSO\n"LISTUSER {{USERID}}"\ncall finish\n'
 
 
+def _ebcdic(text: str) -> str:
+    return text.encode("cp037").hex()
+
+
+class OutputParserTests(unittest.TestCase):
+    def test_decodes_rows_and_messages_by_level(self):
+        stdout = "\n".join([
+            f"MCP_TEST|noise|ignored",
+            f"MCP_ROW|{_ebcdic('KH0200')}|{_ebcdic('JOB00038')}|||{_ebcdic('CC 0000')}|",
+            f"{MSG_KEYWORD}|JESLJW05|{_ebcdic('Partial spool')}",
+            f"{MSG_KEYWORD}|JESLJI01|{_ebcdic('TODO OK')}",
+        ])
+        result = parse_output(stdout)
+        self.assertEqual(result.rows, [("KH0200", "JOB00038", "", "", "CC 0000", "")])
+        self.assertEqual([m.level for m in result.messages], ["warning", "info"])
+        self.assertEqual(result.messages[0].code, "JESLJW05")
+        self.assertEqual(result.messages[0].text, "Partial spool")
+
+    def test_unknown_level_fails(self):
+        with self.assertRaisesRegex(RexxOutputError, "unknown message level"):
+            parse_output(f"{MSG_KEYWORD}|JESLJX01|{_ebcdic('x')}")
+
+    def test_malformed_count_raises_with_offending_line(self):
+        with self.assertRaisesRegex(RexxOutputError, r"MCP_CNT\|abc"):
+            parse_output("MCP_CNT|abc")
+
+
 class RenderTemplateTests(unittest.TestCase):
+
     def setUp(self):
         self._dir = tempfile.TemporaryDirectory()
         self.dir = Path(self._dir.name)
@@ -28,7 +57,7 @@ class RenderTemplateTests(unittest.TestCase):
         self.assertTrue(script.startswith("/* REXX"))
         self.assertIn('rexname = "RACDU000"', script)
         self.assertLess(script.index('"LISTUSER SMITH"'), script.index("finish:"))
-        self.assertIn(f'say "{DIAG_KEYWORD}|"', script)
+        self.assertIn(f'say "{MSG_KEYWORD}|"', script)
         self.assertNotIn("{{", script)
 
     def test_missing_value_raises(self):
