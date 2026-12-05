@@ -26,7 +26,7 @@ _CONSTANT_PATTERNS = {
 }
 
 
-class TemplateError(ValueError):
+class TemplateError(Exception):
     """Raised when a template is missing, a placeholder is unresolved or a value is invalid."""
 
 

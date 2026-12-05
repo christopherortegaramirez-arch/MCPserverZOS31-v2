@@ -59,16 +59,20 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(default="INFO", alias="LOG_LEVEL")
 
     # [CONTRACT]
-    default_max_lines: int = Field(
-        default=1000,
-        alias="DEFAULT_MAX_LINES",
+    mcp_max_chars: int = Field(
+        default=100000,
+        alias="MCP_MAX_CHARS",
         ge=1,
-        description="Maximum lines returned before marking the result as truncated"
+        description="Maximum characters of envelope data returned inline; larger data is staged to a file"
+    )
+    mcp_staging_dir: str = Field(
+        default="tmp",
+        alias="MCP_STAGING_DIR",
+        description="Directory for staged envelope data; relative paths are resolved from the repository root"
     )
 
     # [ZERO FOOTPRINT]
     uss_tmp_dir: str = Field(
-        default="/tmp",
         alias="USS_TMP_DIR",
         description="USS directory on z/OS where ephemeral REXX scripts are created; deleted after each execution"
     )

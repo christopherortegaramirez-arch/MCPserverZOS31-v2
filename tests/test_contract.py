@@ -1,6 +1,8 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from audit import register_secret
 from docstrings.loader import load_module_specs
@@ -16,6 +18,7 @@ from engine.contract import (
     not_found,
     ok,
 )
+from engine.rexx.loader import TemplateError
 
 
 class EnvelopeTests(unittest.TestCase):
@@ -69,12 +72,45 @@ class WarningsEnvelopeTests(unittest.TestCase):
             build_envelope("jes2", "jes2_list_jobs", ok(warnings=[{"code": "W"}]))
 
 
+class StagingTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        patcher = mock.patch("engine.contract.settings")
+        self.settings = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.settings.mcp_max_chars = 50
+        self.settings.mcp_staging_dir = self._tmp.name
+
+    def test_data_over_cap_is_staged_to_json_file(self):
+        rows = [{"job_name": f"KH{i:04d}"} for i in range(10)]
+        env = build_envelope("jes2", "jes2_list_jobs", ok(data={"queue": "ST", "matched": 10, "jobs": rows}))
+        self.assertTrue(env["truncated"])
+        self.assertEqual(env["data"]["queue"], "ST")
+        self.assertEqual(env["data"]["matched"], 10)
+        self.assertNotIn("jobs", env["data"])
+        self.assertEqual(env["data"]["format"], "json")
+        self.assertEqual(env["data"]["fields"], ["jobs"])
+        path = Path(env["data"]["file"])
+        self.assertEqual(path.parent, Path(self._tmp.name))
+        self.assertRegex(path.name, r"^jes2_list_jobs_\d{6}_\d{6}\.json$")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")),
+                         {"queue": "ST", "matched": 10, "jobs": rows})
+
+    def test_data_under_cap_is_returned_inline(self):
+        env = build_envelope("jes2", "jes2_list_jobs", ok(data={"jobs": [{"job_name": "KH0"}]}))
+        self.assertFalse(env["truncated"])
+        self.assertEqual(env["data"], {"jobs": [{"job_name": "KH0"}]})
+        self.assertEqual(list(Path(self._tmp.name).iterdir()), [])
+
+
 class DecoratorTests(unittest.TestCase):
     def test_exception_mapping(self):
         cases = [
             (ValueError("bad dsn"), "INVALID_INPUT"),
             (ConnectionError("link down"), "SSH_ERROR"),
             (RuntimeError("boom"), "INTERNAL_ERROR"),
+            (TemplateError("template not found"), "INTERNAL_ERROR"),
         ]
         for exc, code in cases:
             @contract("ds", "ds_read")
@@ -152,6 +188,7 @@ class CatalogContractHarness(unittest.TestCase):
     def test_declared_tools_return_valid_envelopes(self):
         yaml_text = (
             "module: demo\n"
+            "rexcode: DEM\n"
             "description: Harness fixture.\n"
             "tools:\n"
             "  - name: demo_read\n"
@@ -197,7 +234,7 @@ class CatalogContractHarness(unittest.TestCase):
 
     def test_undecorated_tool_is_flagged(self):
         yaml_text = (
-            "module: demo\ndescription: Harness fixture.\ntools:\n"
+            "module: demo\nrexcode: DEM\ndescription: Harness fixture.\ntools:\n"
             "  - name: demo_raw\n    rexname: DEMOR000\n    risk: green\n    description: Raw dict.\n    parameters: []\n"
         )
 

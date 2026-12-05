@@ -70,7 +70,8 @@ Unknown keys fail the loader. Do not add keys without updating the loader and th
 | `amber` | Changes state that is reversible or limited in scope. | Submit a job, alter a dataset attribute. |
 | `red` | Administrative or destructive. Restricted to administrators. | `racf_set_user_omvs`, delete operations. |
 
-`MCP_MAX_RISK` in `.env` decides which levels are registered. The default is `red`.
+`MCP_MAX_RISK` in `.env` decides which levels are registered. The default is `green`:
+raise it explicitly to register `amber` or `red` tools.
 Dev tools are also hidden unless `MCP_DEV_TOOLS=true`.
 
 ## Parameters

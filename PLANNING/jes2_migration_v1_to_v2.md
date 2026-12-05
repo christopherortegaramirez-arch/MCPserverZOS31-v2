@@ -2,8 +2,8 @@
 
 Status: in progress. The `jes2` module skeleton exists and the REXX body `JESLJ000` of
 `jes2_list_jobs` is validated on VS01 for ST and DA (re-validation pending after the
-message rename). Python implementation not started. Part of Phase 2 (tracer bullet) in
-`PLANNING/sprint-1.md`. Snapshot and open items: `PLANNING/jes2_session_summary.md`.
+message rename). Python implementation not started. Part of Phase 2 (tracer bullet).
+Snapshot and open items were in the removed `jes2_session_summary.md`; see the bitácora.
 
 ## Progress (2026-12-04)
 

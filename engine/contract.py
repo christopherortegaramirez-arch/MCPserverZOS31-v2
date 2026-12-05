@@ -2,19 +2,23 @@
 
 import csv
 import functools
+import json
 import logging
 import traceback
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 from audit import mask_registered_secrets
+from config import BASE_DIR, settings
 
 CODES_PATH = Path(__file__).with_name("code.csv")
 CATALOG_COLUMNS = ("module", "tool", "code", "description", "hint")
 ENVELOPE_KEYS = ("module", "tool", "status", "code", "zos_code", "message", "truncated", "data")
 VALID_STATUS = ("ok", "not_found", "error")
 WILDCARD = "*"
+STAGED_FORMAT = "json"
 
 logger = logging.getLogger("mcp_zos_audit")
 
@@ -103,6 +107,30 @@ def _require_str(name: str, value: Any, allow_empty: bool = False) -> None:
         raise ValueError(f"envelope field '{name}' must be a non-empty str, got {value!r}")
 
 
+def _stage_if_large(module: str, tool: str, data: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    """Writes the full data to a JSON file when it exceeds MCP_MAX_CHARS.
+
+    Scalars stay inline; lists and dicts go to the file. Returns (data, staged).
+    """
+    serialized = json.dumps(data, ensure_ascii=False, default=str)
+    if len(serialized) <= settings.mcp_max_chars:
+        return data, False
+
+    directory = Path(settings.mcp_staging_dir)
+    if not directory.is_absolute():
+        directory = BASE_DIR / directory
+    directory.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%y%m%d_%H%M%S")
+    path = directory / f"{tool}_{stamp}.json"
+    path.write_text(serialized, encoding="utf-8")
+
+    inline = {key: value for key, value in data.items() if not isinstance(value, (list, dict))}
+    staged_keys = [key for key in data if key not in inline]
+    inline.update({"file": str(path), "format": STAGED_FORMAT, "fields": staged_keys})
+    logger.info("%s.%s: data staged to %s (%d chars)", module, tool, path, len(serialized))
+    return inline, True
+
+
 def build_envelope(module: str, tool: str, result: ContractResult) -> dict[str, Any]:
     """Builds the 8-key envelope and validates every field type."""
     _require_str("module", module)
@@ -133,6 +161,7 @@ def build_envelope(module: str, tool: str, result: ContractResult) -> dict[str, 
         if "warnings" in data:
             raise ValueError("data already has a 'warnings' key; it is reserved for envelope warnings")
         data["warnings"] = list(result.warnings)
+    data, staged = _stage_if_large(module, tool, data)
 
     return {
         "module": module,
@@ -141,7 +170,7 @@ def build_envelope(module: str, tool: str, result: ContractResult) -> dict[str, 
         "code": result.code,
         "zos_code": result.zos_code,
         "message": " ".join(parts),
-        "truncated": result.truncated,
+        "truncated": result.truncated or staged,
         "data": data,
     }
 

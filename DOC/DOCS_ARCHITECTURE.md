@@ -21,7 +21,7 @@ z/OS (SSH / HTTP)
          | REXX script    | raw text
          |                v
   engine/racf/     --+ <----> engine/rexx/   render_template(name, **constants)
-  engine/jes2.py   --+        REXX template actor: returns script text only
+  modules/jes2/jes2.py --+    REXX template actor: returns script text only
   engine/tws.py    --+        (no I/O, no z/OS access)
   engine/db2_ddf   --+        parse z/OS output and extract data only
                     |
@@ -55,7 +55,7 @@ z/OS (SSH / HTTP)
 ### Domain: `engine/`
 
 - `engine/racf/`: RACF domain. Parses RACF output and extracts data only.
-- `engine/jes2.py`: JES2 jobs and spool domain.
+- `modules/jes2/jes2.py`: JES2 jobs and spool domain.
 - `engine/tws.py`: TWS/OPC domain.
 - `engine/db2_ddf`: DB2 DDF domain.
 

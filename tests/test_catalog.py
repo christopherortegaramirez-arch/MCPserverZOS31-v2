@@ -11,6 +11,7 @@ from engine.contract import CatalogError
 
 CATALOG = dedent("""\
     module: demo
+    rexcode: DEM
     description: Demo module for loader tests.
     tools:
       - name: demo_read
@@ -85,8 +86,28 @@ class CatalogLoaderTests(unittest.TestCase):
 
     def test_rexname_must_start_with_module_rexcode(self):
         with self.assertRaisesRegex(CatalogError, "rexname must start with rexcode 'RAC'"):
-            _load(CATALOG.replace("module: demo\n", "module: demo\nrexcode: RAC\n"))
-        self.assertEqual(len(_load(CATALOG.replace("module: demo\n", "module: demo\nrexcode: DEM\n"))), 2)
+            _load(CATALOG.replace("rexcode: DEM", "rexcode: RAC"))
+        self.assertEqual(len(_load(CATALOG)), 2)
+
+    def test_transport_rexx_requires_rexcode(self):
+        with self.assertRaisesRegex(CatalogError, "rexcode is required when transport is rexx"):
+            _load(CATALOG.replace("rexcode: DEM\n", ""))
+
+    def test_transport_ssh_accepts_dev_tools_without_rexcode(self):
+        ssh_only = dedent("""\
+            module: demo
+            transport: ssh
+            description: Demo SSH module.
+            tools:
+              - name: demo_run
+                risk: red
+                dev_tool: true
+                description: Runs a demo command.
+                parameters: []
+            """)
+        self.assertEqual(len(_load(ssh_only)), 1)
+        with self.assertRaisesRegex(CatalogError, "rexname requires transport rexx"):
+            _load(ssh_only.replace("    dev_tool: true\n", "    rexname: DEMOR000\n"))
 
     def test_rexname_is_required_only_for_business_tools(self):
         without_rexname = CATALOG.replace("    rexname: DEMOR001\n", "")

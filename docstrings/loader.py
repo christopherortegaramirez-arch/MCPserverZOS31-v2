@@ -28,7 +28,9 @@ PARAM_TYPES = {"string", "integer", "number", "boolean"}
 MODULE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
 MODULE_KEYS = {"module", "description", "tools"}
-MODULE_OPTIONAL = {"rexcode"}
+MODULE_OPTIONAL = {"rexcode", "transport"}
+TRANSPORTS = {"rexx", "ddf", "ssh"}
+DEFAULT_TRANSPORT = "rexx"
 REXCODE = re.compile(r"[A-Z]{3}")
 REXNAME = re.compile(r"[A-Z]{5}[0-9]{3}")
 TOOL_REQUIRED = {"name", "risk", "description", "parameters"}
@@ -174,6 +176,14 @@ def _parse_file(path: Path, module: str) -> list[ToolSpec]:
     names = [s.name for s in specs]
     if len(set(names)) != len(names):
         raise CatalogError(f"{path.name}: duplicate tool names")
+    transport = str(data.get("transport", DEFAULT_TRANSPORT))
+    if transport not in TRANSPORTS:
+        raise CatalogError(f"{path.name}: transport must be one of {', '.join(sorted(TRANSPORTS))}")
+    if transport == "rexx" and "rexcode" not in data:
+        raise CatalogError(f"{path.name}: rexcode is required when transport is rexx")
+    for raw in data["tools"]:
+        if transport != "rexx" and "rexname" in raw:
+            raise CatalogError(f"{path.name}:{raw['name']}: rexname requires transport rexx")
     if "rexcode" in data:
         rexcode = str(data["rexcode"])
         if not REXCODE.fullmatch(rexcode):

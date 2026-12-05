@@ -1,4 +1,5 @@
 module: uss
+transport: ssh
 description: "Diagnostic access to the z/OS UNIX System Services shell. Internal use only: registered only when MCP_DEV_TOOLS=true."
 tools:
   - name: uss_run_command

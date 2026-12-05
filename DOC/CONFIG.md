@@ -31,7 +31,7 @@ missing or invalid, the import of `config.py` fails and the server does not star
 | Variable         | Required | Default | Description                                                                 |
 |------------------|----------|---------|-----------------------------------------------------------------------------|
 | `MCP_MODULES`    | no       | empty   | Modules to register, comma-separated (for example `jes,ds`)                 |
-| `MCP_MAX_RISK`   | no       | `red`   | Risk ceiling: `green`, `amber` or `red`                                     |
+| `MCP_MAX_RISK`   | no       | `green` | Risk ceiling: `green`, `amber` or `red`                                     |
 | `MCP_DEV_TOOLS`  | no       | `false` | Registers diagnostic tools outside the contract                             |
 
 ### `[AUDIT AND LOG]`
@@ -45,13 +45,14 @@ missing or invalid, the import of `config.py` fails and the server does not star
 
 | Variable           | Required | Default | Description                                                      |
 |--------------------|----------|---------|------------------------------------------------------------------|
-| `DEFAULT_MAX_LINES`| no       | `1000`  | Maximum lines returned before the result is marked `truncated`   |
+| `MCP_MAX_CHARS`    | no       | `100000`| Maximum characters of envelope `data` returned inline. Larger data is written to a JSON file in `MCP_STAGING_DIR` and the envelope returns `truncated: true` with `data.file` and `data.fields` |
+| `MCP_STAGING_DIR`  | no       | `tmp`   | Directory for staged envelope data, named `<tool>_YYMMDD_HHMMSS.json`. Relative paths are resolved from the repository root |
 
 ### `[ZERO FOOTPRINT]`
 
 | Variable       | Required | Default | Description                                                                                       |
 |----------------|----------|---------|---------------------------------------------------------------------------------------------------|
-| `USS_TMP_DIR`  | no       | `/tmp`  | Directory on z/OS USS where ephemeral REXX scripts are created. Deleted after each execution     |
+| `USS_TMP_DIR`  | yes      | none    | Working directory on z/OS USS for ephemeral REXX scripts, for example `/u/<userid>/tmp`. Created on first use (`mkdir -p -m 700`). Each script is deleted after execution; the directory stays.     |
 
 ## Path resolution
 

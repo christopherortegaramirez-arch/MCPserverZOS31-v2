@@ -26,8 +26,12 @@ Rules:
 
 - The module name is lowercase: letters, digits and underscores, starting with a
   letter (`^[a-z][a-z0-9_]*$`). It is the prefix of every tool name.
-- The module declares a `rexcode`: three uppercase letters (`RAC` for `racf`), unique
-  across modules. It is the first three characters of every `rexname` of the module.
+- The module declares its `transport`: `rexx` (default), `ddf` (Db2 REST API) or `ssh`
+  (USS shell, `dev_tool` entries only). With `rexx`, it also declares a `rexcode`: three
+  uppercase letters (`RAC` for `racf`), unique across modules. It is the first three
+  characters of every `rexname` of the module.
+- Every module is created inside `modules/` at the project root (`modules/<module>/`).
+  Never place a module implementation in `engine/` or at the root.
 - The folder name, the file names and the `module:` key in the YAML must match.
 - Helpers shared by several modules live in `engine/`, not in another module's
   folder. Domain parsing lives in the module; transport lives in `daemon.py`.
@@ -63,8 +67,7 @@ loader cannot check.
 
 - Name the module (lowercase, one word where possible) and list its tools with
   their risk level before writing code.
-- Confirm the module belongs to the sprint plan (`PLANNING/sprint-1.md`) and that
-  its dependencies (daemon, contract, engine helpers) already exist.
+- Confirm that its dependencies (daemon, contract, engine helpers) already exist.
 - Do not model a new module on a dev tool. Use the first business module migrated
   as reference, once it exists and passes review.
 
@@ -146,12 +149,16 @@ loader cannot check.
 
 ### 8. Mainframe validation
 
-- When the module touches z/OS, validate each tool against the real mainframe
-  with a read-only command first, and record the result (RC, ASID or evidence).
-- Never run `amber` or `red` tools against the mainframe to test them without an
-  explicit decision from Cristofor and a safe target.
-- Test error paths on purpose: a missing object (`not_found`), an invalid input
-  (rejected before z/OS), and a dropped connection (`ConnectionError` mapped to `error`).
+- When a module is complete, run a battery of live tests on VS01 with connection
+  users of different privileges (for example, a user without RACF authority, a user
+  with SDSF access and an administrator). Its purpose is to find behaviour the unit
+  tests cannot see.
+- Start the battery with read-only tools. Never run `amber` or `red` tools against
+  the mainframe without an explicit decision from Cristofor and a safe target.
+- Error paths (`not_found`, invalid input, dropped connection) are covered by unit
+  tests where the tool introduces them. They do not need a per-path live record.
+- Record in the closing entry of `PLANNING/bitacora.md` only the findings that change
+  the code or the standards.
 
 ### 9. Documentation
 
@@ -164,7 +171,6 @@ loader cannot check.
 
 ### 10. Closing
 
-- Update the sprint status in `PLANNING/sprint-1.md` for the module.
 - Add a dated line to `PLANNING/bitacora.md`, in English, with the commit hash.
 - Commit in English with the Co-authored-by trailer, and push only when Cristofor asks.
 

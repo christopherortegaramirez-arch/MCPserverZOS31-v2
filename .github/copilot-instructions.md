@@ -122,7 +122,7 @@ Cross-cutting pieces:
 
 ## Session continuity
 
-At the start of a session, read the latest entry of `PLANNING/BITACORA.md` to recover context from the previous session. At closing, add a new dated line with a summary when Cristofor asks for it.
+At the start of a session, read the latest entry of `PLANNING/bitacora.md` to recover context from the previous session. At closing, add a new dated line with a summary when Cristofor asks for it.
 
 ## Agent personality
 

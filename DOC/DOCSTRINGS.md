@@ -15,6 +15,8 @@ them and `server.py` registers the allowed tools in FastMCP.
 
 ```yaml
 module: racf
+rexcode: RAC                        # required when transport is rexx (default)
+transport: rexx                     # rexx | ddf | ssh (ssh: dev_tool entries only)
 description: RACF security administration.
 tools:
   - name: racf_describe_user        # mandatory prefix: <module>_

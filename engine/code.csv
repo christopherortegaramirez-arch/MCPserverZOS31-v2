@@ -11,3 +11,5 @@ jes2,jes2_list_jobs,JESLJE02,ISFEXEC failed for the requested queue,"Read the SD
 jes2,jes2_list_jobs,JESLJE03,Unsupported SDSF queue,Use queue ST or DA.
 jes2,jes2_list_jobs,JESLJW01,The query returned no rows,Check job_name / job_id / owner / system_name / queue for typos or filters that are too narrow.
 jes2,jes2_list_jobs,JESLJI01,No jobs match the given filters,Widen the filters or check the job name and JOBID spelling.
+jes2,jes2_list_jobs,JESLJE90,Internal REXX SYNTAX error in the jes2_list_jobs template,"Internal bug, not a caller error: retrying will not help. Read the line number in message and check engine/rexx/templates/JESLJ003.rexx."
+jes2,jes2_list_jobs,JESLJE91,Internal REXX NOVALUE error in the jes2_list_jobs template (uninitialized variable),"Internal bug, not a caller error: retrying will not help. Read the line number in message and check engine/rexx/templates/JESLJ003.rexx."

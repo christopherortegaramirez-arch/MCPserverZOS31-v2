@@ -19,8 +19,20 @@ The envelope always has exactly these 8 keys, in this order:
 | `code`      | string  | Non-empty. `OK` on success, never `null`.                         |
 | `zos_code`  | string or null | Native z/OS code (for example `ICH408I`), or `null`. Never altered. |
 | `message`   | string  | Human-readable text. Empty string when there is nothing to add. On `ok`, it carries informational text (for example `TODO OK`). |
-| `truncated` | boolean | `true` when `data` was cut to a size limit. Status stays `ok`.    |
+| `truncated` | boolean | `true` when `data` was cut to a size limit or staged to a file. Status stays `ok`.    |
 | `data`      | object  | Always a dict. `{}` when there is no payload. Holds `warnings` (list of `{code, message}`) when the REXX body emitted warnings. |
+
+## Staging large data
+
+When the serialized `data` exceeds `MCP_MAX_CHARS` (see `CONFIG.md`), `engine/contract.py`
+writes the full data to `MCP_STAGING_DIR` as `<tool>_YYMMDD_HHMMSS.json` and returns:
+
+- `truncated: true`, `status` unchanged.
+- `data.file`: path of the staged file.
+- `data.format`: always `json`.
+- `data.fields`: top-level keys that were moved to the file.
+
+Scalars stay inline in `data`; lists and dicts go to the file.
 
 ## Building results
 

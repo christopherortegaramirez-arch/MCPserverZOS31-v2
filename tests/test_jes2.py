@@ -18,6 +18,11 @@ def _msg(code: str, text: str) -> str:
 
 
 class ListJobsTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch("engine.contract.settings.mcp_max_chars", 10**6)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def _run(self, stdout: str = "", rc: int = 0, stderr: str = "", **kwargs):
         with mock.patch("modules.jes2.jes2.execute_rexx", return_value=(rc, stdout, stderr)) as execute:
             env = list_jobs(**kwargs)

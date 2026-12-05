@@ -19,6 +19,9 @@ tools:
       JESLJE03: "Unsupported SDSF queue."
       JESLJW01: "The query returned no rows; check the filters."
       JESLJI01: "No jobs match the given filters."
+      JESLJE90: "Internal REXX SYNTAX error in the template; not a caller error."
+      JESLJE91: "Internal REXX NOVALUE error in the template; not a caller error."
+      INTERNAL_ERROR: "Unexpected bridge error: malformed REXX output or REXX crash."
     parameters:
       - name: job_name
         type: string
